@@ -19,9 +19,10 @@ from aiogram.methods import (
     SendMediaGroup,
     SendMessage,
     SendPhoto,
+    SendRichMessage,
     SendVideo,
 )
-from aiogram.types import Message, Update
+from aiogram.types import Message, RichBlockCaption, Update
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "source"))
 
@@ -78,7 +79,18 @@ class TranslateMiddleware(BaseRequestMiddleware):
                 for item in method.media
             ]
             method = method.model_copy(update={"media": media})
+        elif isinstance(method, SendRichMessage) and method.rich_message.blocks:
+            blocks = [await translate_block_caption(block) for block in method.rich_message.blocks]
+            method = method.model_copy(update={"rich_message": method.rich_message.model_copy(update={"blocks": blocks})})
         return await make_request(bot, method)
+
+
+async def translate_block_caption(block):
+    # Instagram/Threads slideshows go out as rich messages with the post text in the block caption.
+    caption = getattr(block, "caption", None)
+    if isinstance(caption, RichBlockCaption) and isinstance(caption.text, str):
+        return block.model_copy(update={"caption": caption.model_copy(update={"text": await translate(caption.text)})})
+    return block
 
 
 send_listing = app.main.send_auto_ria_listing
