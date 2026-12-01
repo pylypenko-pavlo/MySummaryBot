@@ -19,8 +19,10 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=publish /app/publish .
 COPY SaveBotWorker/ /app/savebot/
+# archive.ubuntu.com went down on 2026-11-23 and 2026-12-01; kernel.org mirrors it, security included.
 RUN if [ -f /app/savebot/source/requirements.txt ]; then \
-        apt-get update \
+        sed -Ei 's#http://(archive|security)\.ubuntu\.com#http://mirrors.edge.kernel.org#' /etc/apt/sources.list.d/ubuntu.sources \
+        && apt-get update \
         && apt-get install -y --no-install-recommends ca-certificates ffmpeg fonts-dejavu-core python3 python3-venv \
         && rm -rf /var/lib/apt/lists/* \
         && python3 -m venv /opt/savebot \
