@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -7,7 +8,15 @@ public class BotService(TelegramBotClient botClient, AiService ai, MessageStore 
 {
     const string VoteQuestion = "Коли збираємось?";
 
+    const long ZelenskyCatUserId = 313833345;
+    const string ZelenskyCatGif = "CgACAgQAAxkBAAINc2sifiRvFAzQ8keRCosT11WSf2zsAAL9CwACfh3kU7fxKg1xObhmPQQ";
+    static readonly TimeSpan ZelenskyCatCooldown = TimeSpan.FromHours(1);
+    static readonly Regex ZelenskyMention = new(
+        @"\b(?:(?:зеленськ|зел[её]нск|zelensk)\w*|зел(?:я|ю|і|и|ей|ею|єю|ёй)|zelya)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     readonly Random _rnd = new();
+    DateTime _lastZelenskyCat = DateTime.MinValue;
 
     public async Task RunReceivingLoop(CancellationToken token)
     {
@@ -233,6 +242,12 @@ public class BotService(TelegramBotClient botClient, AiService ai, MessageStore 
                 await bot.SendMessage(chatId, messageText.Replace("сенс", "ланос", StringComparison.InvariantCultureIgnoreCase), replyParameters: replyParams, cancellationToken: cancellationToken);
             if (messageText.Contains("sens", StringComparison.InvariantCultureIgnoreCase))
                 await bot.SendMessage(chatId, messageText.Replace("sens", "lanos", StringComparison.InvariantCultureIgnoreCase), replyParameters: replyParams, cancellationToken: cancellationToken);
+
+            if (userId == ZelenskyCatUserId && DateTime.UtcNow - _lastZelenskyCat >= ZelenskyCatCooldown && ZelenskyMention.IsMatch(messageText))
+            {
+                await bot.SendAnimation(chatId, ZelenskyCatGif, replyParameters: replyParams, cancellationToken: cancellationToken);
+                _lastZelenskyCat = DateTime.UtcNow;
+            }
 
             if (mediaType != null)
                 return;
