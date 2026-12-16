@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Theslamone/rvvrb-save-bot
-          ref: 2cc8b3e91ce5a1d83328679e46c307e27fd602e9
+          ref: 038c40cf537008c314a25552a88f14dc6e40a2d1
           path: MySummaryBot/SaveBotWorker/source
           token: ${{ secrets.SAVE_BOT_READ_TOKEN }}
           persist-credentials: false

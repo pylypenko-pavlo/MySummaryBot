@@ -212,9 +212,6 @@ public class BotService(TelegramBotClient botClient, AiService ai, MessageStore 
                     _ = FetchAndStoreLinkPreviewAsync(chatId, message.MessageId, rawUrl);
             }
 
-            if (userId == 5612311136)
-                return;
-
             if (messageText == null)
                 return;
 
@@ -223,6 +220,10 @@ public class BotService(TelegramBotClient botClient, AiService ai, MessageStore 
                     replyParameters: replyParams,
                     messageThreadId: update.Message.IsTopicMessage == true ? update.Message.MessageThreadId : null,
                     cancellationToken: cancellationToken);
+
+            // This user gets link downloads only.
+            if (userId == 5612311136)
+                return;
 
             if (_rnd.Next(0, 600) == 0)
                 await bot.SendMessage(chatId, "Друже, ти дурачок?", replyParameters: replyParams, cancellationToken: cancellationToken);
@@ -258,7 +259,7 @@ public class BotService(TelegramBotClient botClient, AiService ai, MessageStore 
                     cancellationToken: cancellationToken);
             else if ((messageText.Trim() is "/start" or "/start@revverb_bot") && saveBot.Enabled)
                 await bot.SendMessage(chatId,
-                    "Send a public Instagram, Threads, TikTok, X, or Reddit link to save its media, or an AUTO.RIA, OLX, or Otomoto car listing link for a preview.",
+                    "Send a public Instagram, Threads, TikTok, X, Reddit, or Facebook link to save its media, or an AUTO.RIA, OLX, Otomoto, Sprzedajemy.pl, or Bring a Trailer car listing link for a preview.",
                     replyParameters: replyParams,
                     messageThreadId: update.Message.IsTopicMessage == true ? update.Message.MessageThreadId : null,
                     cancellationToken: cancellationToken);
