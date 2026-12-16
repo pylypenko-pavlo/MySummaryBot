@@ -39,11 +39,14 @@ CAPTION_METHODS = (SendPhoto, SendVideo, SendAnimation, SendDocument, SendAudio,
 TEXT_METHODS = (SendMessage, EditMessageText)
 
 
+translated_captions: list[str] = []
+
+
 async def translate(text: str) -> str:
-    if not any(ch.isalpha() for ch in text):
+    if not any(ch.isalpha() for ch in text) or any(text in caption for caption in translated_captions):
         return text
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as http:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=90)) as http:
             async with http.post(
                 "https://api.openai.com/v1/chat/completions",
                 headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"},
@@ -103,6 +106,17 @@ async def send_translated_listing(bot, message, listing, photos):
     await send_listing(bot, message, listing, photos)
 
 
+send_files = app.main.send_files
+
+
+async def send_translated_files(bot, message, paths, *, caption=None, **options):
+    # Translate before the sender splits the text: a translated 1024-character caption can exceed Telegram's limit.
+    if caption:
+        caption = await translate(caption)
+        translated_captions.append(caption)
+    await send_files(bot, message, paths, caption=caption, **options)
+
+
 async def handle_message(bot: Bot, message: Message) -> None:
     chat_ids = frozenset({message.chat.id})
     settings = Settings(
@@ -122,6 +136,7 @@ async def main() -> None:
     async with Bot(os.environ.pop("TTOKEN")) as bot:
         bot.session.middleware(TranslateMiddleware())
         app.main.send_auto_ria_listing = send_translated_listing
+        app.main.send_files = send_translated_files
         await handle_message(bot, message)
 
 
